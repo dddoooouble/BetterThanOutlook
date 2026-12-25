@@ -64,6 +64,8 @@ vm.runInNewContext(
     "\n" +
     fs.readFileSync("ui/sync.js", "utf8") +
     "\n" +
+    fs.readFileSync("ui/updates.js", "utf8") +
+    "\n" +
     fs.readFileSync("ui/app.js", "utf8") +
     `
 (async()=>{
@@ -119,7 +121,31 @@ let calls=0;window.__TAURI__={core:{invoke:async()=>{calls++;return {rows:[],sou
 enabled=["event"];mode="all";day=new Date(2026,11,1);
 await load("event");for(let i=2;i<25;i++)choose(new Date(2026,11,i));assert.equal(calls,1);
 await load("event",true);assert.equal(calls,2);choose(new Date(2027,0,1));assert.equal(calls,3);
-console.log('Time ranges, date cache, forced refresh and demo tests passed');
+const updateCalls = [];
+window.__TAURI__.core.invoke = async (cmd, params) => {
+  updateCalls.push(cmd);
+  if (cmd === "check_update") return "0.10.0";
+  assert.equal(params.version, "0.10.0");
+  throw new Error("Simulated download failure");
+};
+initUpdates();
+await checkForUpdate();
+assert.deepEqual(updateCalls, ["check_update"]);
+assert($("#updates").textContent.includes("0.10.0"));
+await $("#updates").onclick();
+assert.equal($("#installUpdate").hidden, false);
+assert.deepEqual(updateCalls, ["check_update", "check_update"]);
+const originalWarn = console.warn;
+try {
+  console.warn = () => {};
+  await $("#installUpdate").onclick();
+} finally {
+  console.warn = originalWarn;
+}
+assert.deepEqual(updateCalls, ["check_update", "check_update", "install_update"]);
+assert.equal($("#closeUpdate").disabled, false);
+assert.equal($("#modal").oncancel, null);
+console.log('Time ranges, date cache, demo and update confirmation tests passed');
 })()`,
   env,
 );

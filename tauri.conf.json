@@ -1,1 +1,33 @@
-{"productName":"Neon Relay","version":"0.8.0","identifier":"studio.neon.relay","build":{"frontendDist":"ui"},"app":{"withGlobalTauri":true,"windows":[{"title":"Neon Relay","width":1280,"height":820,"minWidth":1000,"minHeight":660,"backgroundColor":"#090b13"}],"security":{"csp":"default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost"}}}
+{
+  "productName": "Neon Relay",
+  "version": "0.9.0",
+  "identifier": "studio.neon.relay",
+  "build": {
+    "frontendDist": "ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "Neon Relay",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 1000,
+        "minHeight": 660,
+        "backgroundColor": "#090b13"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDA3NzI5MTJBQzEzODEyM0QKUldROUVqakJLcEZ5Qit1VWx5VzkwcW92bytwNDRSTjBmbG93SXZ3OGR0YmJlKy9NVzlEdTc4OVMK",
+      "endpoints": [
+        "https://github.com/dddoooouble/BetterThanOutlook/releases/latest/download/latest.json"
+      ],
+      "requireSignedVersion": true
+    }
+  }
+}

@@ -1,4 +1,10 @@
-# Neon Relay 使用與版本筆記（截至 0.7.0）
+# Neon Relay 使用與版本筆記
+
+## 發布新版本
+
+更新 `Cargo.toml`、`Cargo.lock`、`tauri.conf.json` 和 `Info.plist` 的版本後，執行 `./update.sh "更新說明"` 更新本機 App 並推到 GitHub。接著執行 `./release.sh "此次發布說明"`，同時發布 DMG、Tauri 簽章更新檔和 GitHub 更新清單。單獨執行 `./package-dmg.sh` 可建置本機 DMG。
+
+發布需要 Node.js、已登入 GitHub 的 `gh`，以及最初的 Tauri 更新私鑰與相對應的 `.pub`。預設路徑是 `~/.config/neon-relay/updater.key`，也可以指定 `TAURI_SIGNING_PRIVATE_KEY_PATH`。請在專案之外備份私鑰並限制存取。既有安裝用內建的公鑰驗證更新，遺失私鑰後無法為它們簽署後續更新。
 
 在 Apple Silicon Mac 上開啟 NeonRelay.app。首次預設為範例模式，變更只存在記憶體。要使用實際資料，先到 Apple 郵件加入 Gmail，再到左下角「連接與設定」勾選各來源。macOS 需授予行事曆、提醒事項完整取用及自動化控制郵件的權限。可在系統設定的隱私權與安全性撤銷。重新簽署後可能需要再授權。
 

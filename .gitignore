@@ -2,4 +2,5 @@ target/
 *.app/
 *.zip
 *.dmg
+*.key
 .DS_Store

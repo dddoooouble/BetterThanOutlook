@@ -229,6 +229,15 @@ const english = new Map([
   ["搜尋標題、寄件者或備註　　 ⌘ K", "Search titles, senders or notes　⌘ K"],
   ["重新同步", "Refresh"],
   ["無主旨", "(No subject)"],
+  ["檢查更新", "Check for updates"],
+  ["可更新至", "Update available:"],
+  ["正在檢查更新…", "Checking for updates…"],
+  ["目前已是最新版。", "You’re up to date."],
+  ["找到新版本", "New version available:"],
+  ["更新並重新啟動", "Update and restart"],
+  ["正在下載、驗證並安裝更新…", "Downloading, verifying and installing the update…"],
+  ["無法檢查更新。請稍後重試。", "Could not check for updates. Try again later."],
+  ["更新未完成。請重新檢查更新，或從 GitHub Releases 下載新版 DMG。", "The update did not complete. Check again or download the new DMG from GitHub Releases."],
 ]);
 
 // These messages can arrive from Rust, EventKit or the Apple Mail scripts.

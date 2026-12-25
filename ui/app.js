@@ -1147,6 +1147,7 @@ $("#query").placeholder = tr("搜尋標題、寄件者或備註　　 ⌘ K");
 $("#sources").textContent = tr("顯示來源");
 $("#today").textContent = tr("今天");
 $("#refresh").title = tr("重新同步");
+initUpdates();
 initWheel();
 tick();
 setInterval(tick, 10000);

@@ -1,5 +1,6 @@
 mod cache;
 mod engine;
+mod updates;
 use serde_json::Value;
 use std::{
     ffi::{c_char, CStr, CString},
@@ -301,12 +302,16 @@ async fn forecast(city: String) -> Reply {
 }
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updates::InstallLock::default())
         .invoke_handler(tauri::generate_handler![
             bridge,
             ping,
             engine::mail_view,
             cache::local_cache,
-            forecast
+            forecast,
+            updates::check_update,
+            updates::install_update
         ])
         .run(tauri::generate_context!())
         .expect("Tauri startup");
