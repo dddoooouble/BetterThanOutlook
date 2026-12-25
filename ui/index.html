@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <meta charset="utf-8" /><link rel="stylesheet" href="style.css" />
+  <body>
+    <aside>
+      <h2><b>◈</b> NEON <em>RELAY</em></h2>
+      <div id="accounts" hidden></div>
+      <button class="primary" id="add">＋　新增項目　　 ⌘ N</button
+      ><label>WORKSPACE</label>
+      <nav></nav>
+      <div id="folders" hidden></div>
+      <div id="calendar"></div>
+      <footer>
+        <button id="settings">⚙　連接與設定</button><small id="status"></small>
+      </footer>
+    </aside>
+    <main>
+      <header>
+        <input
+          type="search"
+          placeholder="搜尋標題、寄件者或備註　　 ⌘ K"
+          id="query"
+        /><button id="sources">顯示來源</button><button id="layout">月曆</button
+        ><button id="today">今天</button
+        ><button id="refresh" title="重新同步">↻</button><time></time>
+      </header>
+      <section id="sky">
+        <div id="cityscape"></div>
+        <div class="overlay">
+          <div>
+            <small id="day"></small>
+            <h1 id="heading"></h1>
+          </div>
+          <div id="weather"></div>
+        </div>
+      </section>
+      <div id="month" hidden></div>
+      <div id="tools" hidden></div>
+      <div id="trio" hidden></div>
+      <div id="panels">
+        <article>
+          <div class="bar">
+            <strong id="view"></strong><small id="count"></small>
+          </div>
+          <div id="list"></div>
+        </article>
+        <article id="detail"></article>
+      </div>
+    </main>
+    <dialog id="modal"></dialog>
+    <div id="toast" hidden></div>
+    <script src="i18n.js"></script>
+    <script src="smart.js"></script>
+    <script src="workspace.js"></script>
+    <script src="accounts.js"></script>
+    <script src="sync.js"></script>
+    <script src="time.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
