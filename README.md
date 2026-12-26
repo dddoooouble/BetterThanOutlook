@@ -1,9 +1,11 @@
 # BetterThanOutlook · Neon Relay
-
- Neon Relay 是為了替代 Outlook。不想再被微軟臃腫的軟體綁住，就用 Rust 打造一個把郵件、行事曆和提醒整合起來的 macOS App。因為微軟真的太討人厭了 誰在乎Copilot啊？？？
-
-郵件在本機橋接 Apple Mail 已設定好的帳號，行事曆和提醒沿用 macOS 現有資料。Neon Relay 沒有自架伺服器，也不用註冊會員或額外登入。郵件同步由 Apple Mail 處理，選用城市的天氣預報由 Open-Meteo 提供。
-
-從 [GitHub Releases](https://github.com/dddoooouble/BetterThanOutlook/releases/latest) 下載 DMG（Apple Silicon，macOS 14 以上），開啟後把 NeonRelay 拖到 Applications。首次開啟若看到驗證提示，可參考 [Apple 的說明](https://support.apple.com/en-us/102445)。在「連接與設定」可切換繁體中文與 English。
-
-0.9.0 起，App 會自動向 GitHub 檢查版本。有新版時，在側欄選「可更新至」並按「更新並重新啟動」。0.8.0 或更舊版本需先手動安裝一次新版 DMG。
+BetterThanOutlook · Neon Relay
+I built Neon Relay because I am so done with Outlook. Seriously, why does a mail app feel like it's trying to drag a whole aircraft carrier across my Mac? Microsoft is honestly exhausting—and let's be real, who actually asked for Copilot jammed into every single corner of their inbox???
+So I ditched the bloat and built a fast, lightweight macOS app in Rust that puts your Mail, Calendar, and Reminders back in one clean place. No bloated corporate suite, no AI nag banners, just the stuff you actually need to get through your day.
+Why It Beats Outlook (and Actually Feels Nice to Use)
+• Zero accounts, zero servers, zero BS. Neon Relay has no self-hosted server, no sign-up wall, and no extra login. It locally bridges the accounts you already set up in Apple Mail and plugs straight into your existing macOS Calendar & Reminders via EventKit. Apple Mail handles syncing; Neon Relay just makes it pleasant to use.
+• Snappy local-first Mail. Uses an in-memory + local SQLite cache so switching between accounts and folders doesn't turn into a loading-spinner marathon. It stores only lightweight metadata and short snippets (never full email files or attachments), and it doesn't mess with Apple Mail's private database.
+• Mail that stays in your control. Supports multiple Apple Mail accounts (auto-detects Google or lets you pick whatever you want), custom mailboxes, nested subfolders, read/star toggles, and one-click conversion from an email into a calendar event or reminder. Replying or hitting ⌘N hands drafts right back to Apple Mail—so no accidental auto-sends or surprise deletions.
+• A Calendar you'll actually want to look at. Switch between Daily Overview, Month view, a 30-day list, or a 3-day side-by-side column view with your native macOS calendar colors. Jump straight back to today with ⌘T, drag on the timeline in 15-minute increments, spin the time wheel to adjust durations, and hide noisy holiday or subscription calendars whenever you want.
+• Reminders & Smart Lists. Tasks due today stand out with a red glow, neatly sorted ahead of overdue, upcoming, and undated items. Filter by the next 7 days, priority, flags, or #tags inside titles/notes, and save your favorite combinations as reusable Smart Lists.
+• Optional weather (and bilingual UI). Check optional hourly forecasts powered by Open-Meteo—if you're offline, everything else still works fine. You can toggle between English and 繁體中文 anytime inside Connections & Settings.
