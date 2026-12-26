@@ -7,4 +7,5 @@ for (x,c) in [(220,NSColor.systemPurple),(290,NSColor.cyan)]{
 let p=NSBezierPath();p.move(to:NSPoint(x:x,y:398));for (a,b) in [(125,256),(0,114),(-125,256)]{p.line(to:NSPoint(x:x+a,y:b))};p.close();p.lineWidth=24;p.lineJoinStyle = .round;c.setStroke();p.stroke()
 }
 image.unlockFocus()
-try NSBitmapImageRep(data:image.tiffRepresentation!)!.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"icons/icon.png"))
+let output = CommandLine.arguments.dropFirst().first ?? "icons/icon.png"
+try NSBitmapImageRep(data:image.tiffRepresentation!)!.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:output))

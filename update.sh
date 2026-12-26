@@ -4,17 +4,19 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 if [ "$#" -gt 1 ]; then
-  echo '用法：./update.sh ["更新說明"]' >&2
+  echo '用法：./update.sh [--local | "更新說明"]' >&2
   exit 2
 fi
 
 readonly commit_message="${1:-Update Neon Relay}"
-git remote get-url origin >/dev/null
-git symbolic-ref --quiet HEAD >/dev/null
-if [ -n "$(git ls-files --others --exclude-standard)" ]; then
-  echo "請先用 git add 納入本次新增的來源檔案。" >&2
-  git ls-files --others --exclude-standard >&2
-  exit 1
+if [ "${1:-}" != --local ]; then
+  git remote get-url origin >/dev/null
+  git symbolic-ref --quiet HEAD >/dev/null
+  if [ -n "$(git ls-files --others --exclude-standard)" ]; then
+    echo "請先用 git add 納入本次新增的來源檔案。" >&2
+    git ls-files --others --exclude-standard >&2
+    exit 1
+  fi
 fi
 
 readonly bundle_id="studio.neon.relay"
@@ -103,6 +105,11 @@ verified_install=true
 if [ "$was_running" = true ]; then
   echo "==> 重新開啟 Neon Relay"
   open "$installed_app" || echo "已更新 App，請從 Applications 重新開啟。" >&2
+fi
+
+if [ "${1:-}" = --local ]; then
+  echo "完成：本機 $installed_app 已更新。"
+  exit 0
 fi
 
 echo "==> 本機 App 已更新，提交並推送原始碼"

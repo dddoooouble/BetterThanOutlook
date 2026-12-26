@@ -16,18 +16,41 @@ body {
   --dim: #99a5c0;
   --violet: #b498ff;
 }
-aside,
 article,
 dialog {
   background: #101421;
   border: 1px solid var(--line);
 }
 aside {
-  width: 218px;
-  padding: 18px 15px;
+  flex: 0 0 218px;
+  min-height: 0;
+  margin: 16px 0 20px 14px;
+  display: flex;
+  overflow: hidden;
+  border: 1px solid #2f3a50;
+  border-top-color: #414e67;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at top left, #58f6ec10, transparent 56%),
+    linear-gradient(155deg, #182034, #111625 56%, #0e1320);
+  box-shadow:
+    0 16px 30px #02040ba6,
+    0 3px 9px #02040b8c,
+    inset 0 1px #ffffff0d;
+}
+.sidebar-content {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
+  margin: 4px;
+  padding: 12px 10px;
+  border-radius: 16px;
   overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #34435d transparent;
 }
 main {
   flex: 1;
@@ -128,6 +151,18 @@ nav button.active,
   background: #16343e;
   color: var(--cyan);
 }
+[data-calendar-color],
+nav button[data-calendar-color]:hover,
+nav button.active[data-calendar-color] {
+  color: var(--calendar-color);
+}
+nav button.active[data-calendar-color] {
+  background: color-mix(in srgb, var(--calendar-color) 14%, #111625);
+}
+[data-calendar-color]:focus-visible {
+  outline: 2px solid var(--calendar-color);
+  outline-offset: 2px;
+}
 footer {
   margin-top: auto;
   padding-top: 12px;
@@ -157,6 +192,11 @@ footer small {
   text-align: center;
   align-items: center;
   row-gap: 2px;
+}
+#calendar .grid > small {
+  font-size: 10px;
+  letter-spacing: 0;
+  white-space: nowrap;
 }
 .marked:after {
   content: "";
@@ -274,6 +314,35 @@ article > .bar {
 #list {
   padding: 8px;
 }
+.overview-group + .overview-group {
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+  padding-top: 4px;
+}
+.overview-group h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 6px 9px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.overview-icon {
+  font: 17px/1 monospace;
+}
+.overview-group h3 small {
+  margin-left: auto;
+}
+.overview-group .row {
+  gap: 9px;
+  padding: 8px 9px;
+  border-radius: 7px;
+}
+.overview-group .row small {
+  margin-top: 3px;
+}
 .row {
   display: flex;
   text-align: left;
@@ -313,7 +382,25 @@ article > .bar {
 .row small {
   margin-top: 7px;
 }
-.row > small {
+.row-when {
+  flex: none;
+  text-align: right;
+  white-space: nowrap;
+}
+.row-when time {
+  margin: 0;
+  color: #e0e8ff;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.row-when small {
+  margin-top: 4px;
+}
+.row > .row-when,
+.row-when small {
+  letter-spacing: normal;
+}
+.row > small.row-when {
   margin: 0;
 }
 .tag {
@@ -369,6 +456,12 @@ dialog select {
 dialog label {
   font: 15px -apple-system;
   margin: 12px 0;
+}
+#calendar-color {
+  width: 68px;
+  height: 38px;
+  padding: 4px;
+  cursor: pointer;
 }
 dialog p {
   color: #b7c2de;
@@ -591,7 +684,8 @@ input[type="checkbox"] {
   margin-bottom: 10px;
 }
 #trio .now {
-  color: var(--cyan);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
 }
 .appointment {
   display: flex;
@@ -612,10 +706,20 @@ input[type="checkbox"] {
 }
 #period {
   font: 13px monospace;
-  color: var(--cyan);
+  color: var(--calendar-color);
 }
 dialog:has(#composer) {
   width: min(670px, 90vw);
+}
+#list-bar {
+  min-height: 67px;
+  padding: 12px 16px;
+}
+.list-summary {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 8px;
 }
 #view {
   overflow: hidden;
@@ -624,6 +728,16 @@ dialog:has(#composer) {
 }
 #count {
   flex: none;
+}
+#time-order {
+  flex: none;
+  padding: 6px 9px;
+  color-scheme: dark;
+  font-size: 12px;
+}
+#time-order:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
 }
 #tools:has(#three) #leftDay {
   margin-left: auto;

@@ -34,7 +34,7 @@ function agendaControls() {
   const root = $("#tools");
   root.hidden = false;
   root.innerHTML =
-    `<button id="one">${tr("30 天清單")}</button><button id="three">${tr("三日")}</button><button id="original">${tr("本月清單")}</button><button id="leftDay" aria-label="${tr("前一天")}">‹</button><strong id="period"></strong><button id="rightDay" aria-label="${tr("後一天")}">›</button>`;
+    `<button id="one">${tr("30 天清單")}</button><button id="three">${tr("三日")}</button><button id="original">${tr("本月清單")}</button><button id="leftDay" aria-label="${tr("前一天")}">‹</button><strong id="period"${calendarTitleAttrs()}></strong><button id="rightDay" aria-label="${tr("後一天")}">›</button>`;
   for (const [id, v] of [
     ["one", "30"],
     ["three", "3"],
@@ -80,7 +80,7 @@ function drawThree(rows) {
     const d = shiftDate(day, i),
       items = rangeRows(rows, d, 1);
     const col = document.createElement("article");
-    col.innerHTML = `<div class="bar"><strong class="${key(d) === key(Date.now()) ? "now" : ""}">${d.toLocaleDateString(uiLanguage, { weekday: "short", month: "short", day: "numeric" })}</strong><button aria-label="${tr("新增此日行程")}">＋</button></div>`;
+    col.innerHTML = `<div class="bar"><strong class="${key(d) === key(Date.now()) ? "now" : ""}"${calendarTitleAttrs()}>${d.toLocaleDateString(uiLanguage, { weekday: "short", month: "short", day: "numeric" })}</strong><button aria-label="${tr("新增此日行程")}">＋</button></div>`;
     col.querySelector("button").onclick = () => edit("event", null, null, d);
     if (!items.length)
       col.insertAdjacentHTML(

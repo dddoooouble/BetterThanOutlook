@@ -4,8 +4,8 @@
 <key>CFBundleExecutable</key><string>neon-relay</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleIconFile</key><string>icon.icns</string>
-<key>CFBundleVersion</key><string>7</string>
-<key>CFBundleShortVersionString</key><string>0.9.0</string>
+<key>CFBundleVersion</key><string>8</string>
+<key>CFBundleShortVersionString</key><string>0.10.0</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSCalendarsFullAccessUsageDescription</key><string>讀取及編輯你選擇的行程。</string>
 <key>NSRemindersFullAccessUsageDescription</key><string>讀取、新增及完成提醒事項。</string>

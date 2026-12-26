@@ -24,6 +24,10 @@ const $ = (s) => document.querySelector(s),
     task: "#ff9bb8",
   };
 const palette = new Map();
+const defaultCalendarColor = "#78e39b";
+const calendarColorHint = tr("按右鍵更改行事曆顏色");
+const defaultTimeOrder = { all: "asc", mail: "desc" };
+const overviewKinds = ["event", "task", "mail"];
 let sources = {},
   hidden = new Set(JSON.parse(localStorage.excluded || "[]")),
   month = false;
@@ -273,6 +277,20 @@ function accent(x) {
     ? palette.get(x.sourceId) || colors.event
     : colors[x.kind];
 }
+function calendarTitleAttrs(focusable = true) {
+  return ` data-calendar-color title="${esc(calendarColorHint)}"${focusable ? ' tabindex="0"' : ""}`;
+}
+function calendarColorOrDefault(value) {
+  return /^#[0-9a-f]{6}$/i.test(value || "")
+    ? value.toLowerCase()
+    : defaultCalendarColor;
+}
+function applyCalendarColor() {
+  document.documentElement?.style.setProperty(
+    "--calendar-color",
+    calendarColorOrDefault(localStorage.calendarColor),
+  );
+}
 function registerCalendars(list) {
   palette.clear();
   for (const c of list) {
@@ -298,7 +316,7 @@ function calendar() {
       .join("");
   }
   $("#calendar").innerHTML =
-    `<div class="bar"><button id="prev">‹</button>${monthLabel(day)}<button id="next">›</button></div><button id="miniToday">${tr("◎　回到今天")}</button><div class="grid">${weekdayLabels().map((x) => "<small>" + x + "</small>").join("")}${"<i></i>".repeat(new Date(y, m, 1).getDay())}${Array.from({ length: new Date(y, m + 1, 0).getDate() }, (_, i) => `<button class="${i + 1 === day.getDate() ? "active" : ""}">${i + 1}<span class="dots">${dots(i + 1)}</span></button>`).join("")}</div>`;
+    `<div class="bar"><button id="prev">‹</button><strong${calendarTitleAttrs()}>${monthLabel(day)}</strong><button id="next">›</button></div><button id="miniToday">${tr("◎　回到今天")}</button><div class="grid">${weekdayLabels().map((x) => "<small>" + x + "</small>").join("")}${"<i></i>".repeat(new Date(y, m, 1).getDay())}${Array.from({ length: new Date(y, m + 1, 0).getDate() }, (_, i) => `<button class="${i + 1 === day.getDate() ? "active" : ""}">${i + 1}<span class="dots">${dots(i + 1)}</span></button>`).join("")}</div>`;
   $("#miniToday").onclick = () => goDate(new Date());
   $("#prev").onclick = () => goDate(new Date(y, m - 1, 1));
   $("#next").onclick = () => goDate(new Date(y, m + 1, 1));
@@ -326,6 +344,28 @@ function updateStatus() {
         .map((k) => names[k] + (errors[k] ? " !" : loading[k] ? " …" : " ✓"))
         .join(" ");
 }
+function timeOrderFor(view) {
+  const stored = localStorage["timeOrder." + view];
+  return stored === "asc" || stored === "desc" ? stored : defaultTimeOrder[view];
+}
+function rowWhen(item, dayKey) {
+  if (!item.start) return `<small class="row-when">${tr("無日期")}</small>`;
+  const date = key(item.start);
+  const dateOnly = item.all || item.dateOnly;
+  const label = item.all
+    ? tr("全天")
+    : item.dateOnly
+      ? tr("僅日期")
+      : clock(item.start);
+  const caption = [
+    date !== dayKey ? date.slice(5) : "",
+    urgent(item) ? tr("今日到期") : "",
+  ].filter(Boolean).join(" · ");
+  return `<span class="row-when" title="${date}">
+    <time datetime="${dateOnly ? date : date + "T" + label}">${label}</time>
+    ${caption ? "<small>" + caption + "</small>" : ""}
+  </span>`;
+}
 function render(mailOnly = false) {
   if (month || mode !== "event" || agenda !== "3") {
     $("#trio").hidden = true;
@@ -349,7 +389,7 @@ function render(mailOnly = false) {
   $("nav").innerHTML = kinds
     .map(
       (k) =>
-        `<button data-k="${k}" class="${mode === k ? "active" : ""}"><span style="--accent:${colors[k]}">${icons[k]}</span>${names[k]}${errors[k] ? "　!" : loading[k] ? "　…" : ""}</button>`,
+        `<button data-k="${k}" class="${mode === k ? "active" : ""}"${k === "event" ? calendarTitleAttrs(false) : ""}><span style="--accent:${k === "event" ? "var(--calendar-color)" : colors[k]}">${icons[k]}</span>${names[k]}${errors[k] ? "　!" : loading[k] ? "　…" : ""}</button>`,
     )
     .join("");
   document.querySelectorAll("nav button").forEach(
@@ -372,13 +412,17 @@ function render(mailOnly = false) {
       }),
   );
   updateStatus();
+  const timeOrder = !month && defaultTimeOrder[mode] ? timeOrderFor(mode) : null;
+  timeOrderControl.hidden = !timeOrder;
+  if (timeOrder) timeOrderControl.value = timeOrder;
   if (month) {
     $("#list").innerHTML = "";
     $("#detail").innerHTML = "";
     return;
   }
   const q = $("#query").value.toLowerCase(),
-    a = new Date(key(day) + "T00:00").getTime(),
+    dayKey = key(day),
+    a = new Date(dayKey + "T00:00").getTime(),
     b = new Date(a).setDate(day.getDate() + 1);
   let rows = flat().filter(
     (x) =>
@@ -413,15 +457,21 @@ function render(mailOnly = false) {
       (x) => x.kind !== "mail" || (x.folder || "inbox") === "inbox",
     );
   if (mode === "task") rows = rows.filter((x) => matchesTask(x, filter));
-  rows.sort((x, y) =>
-    mode === "mail"
-      ? y.start - x.start
-      : mode === "task"
-        ? sortTask(x, y, filter)
-        : x.start - y.start,
+  const direction = timeOrder === "desc" ? -1 : 1;
+  rows.sort(
+    mode === "task"
+      ? (x, y) => sortTask(x, y, filter)
+      : (x, y) =>
+          Number(!x.start) - Number(!y.start) ||
+          direction * ((x.start || 0) - (y.start || 0)),
   );
   if (mode === "event" && agenda === "3") return drawThree(rows);
-  $("#view").textContent = q
+  const view = $("#view");
+  const isCalendarTitle = mode === "event" && !q;
+  view.toggleAttribute("data-calendar-color", isCalendarTitle);
+  view.tabIndex = isCalendarTitle ? 0 : -1;
+  view.title = isCalendarTitle ? calendarColorHint : "";
+  view.textContent = q
     ? tr("搜尋結果")
     : mode === "event"
       ? agenda === "month"
@@ -431,40 +481,58 @@ function render(mailOnly = false) {
         ? folders[folder] || folder.slice(7)
         : names[mode];
   $("#count").textContent = itemCount(rows.length);
-  const item = rows.find((x) => uid(x) === selection) || rows[0];
+  const overview = mode === "all"
+    ? overviewKinds.map((kind) => {
+        const group = rows.filter((row) => row.kind === kind);
+        return {
+          kind,
+          count: group.length,
+          items: group.slice(0, pageSize / overviewKinds.length),
+        };
+      })
+    : null;
+  const visible = overview
+    ? overview.flatMap((group) => group.items)
+    : rows.slice(0, pageSize);
+  const item = visible.find((x) => uid(x) === selection) || visible[0];
   selection = item ? uid(item) : "";
-  $("#list").innerHTML =
-    rows
-      .slice(0, pageSize)
-      .map(
-        (x) =>
-          `<button class="row ${urgent(x) ? "urgent" : x.kind === "task" && x.done ? "finished" : ""} ${x === item ? "current" : ""}" style="--accent:${accent(x)}"><i>${x.flagged ? "⚑" : x.star ? "★" : x.done ? "✓" : icons[x.kind]}</i><div><strong>${esc(x.title)}</strong><small>${esc(x.accountName ? x.accountName + " · " + x.source : x.source)} ${
-            x.kind === "task"
-              ? esc(
-                  tagsOf(x)
-                    .map((t) => "#" + t)
-                    .join(" "),
-                )
-              : ""
-          }</small></div><small>${urgent(x) ? tr("今日到期 · ") : ""}${!x.start ? tr("無日期") : (mode === "all" && !q ? "" : key(x.start).slice(5) + " ") + (x.all ? tr("全天") : x.dateOnly ? tr("僅日期") : clock(x.start))}</small></button>`,
-      )
-      .join("") || `<div class="pad">${tr("目前沒有項目")}</div>`;
-  if (rows.length > pageSize) {
+  const rowDay = overview && !q ? dayKey : "";
+  const renderRows = (items) =>
+    items.map((x) => {
+      const state = urgent(x) ? "urgent" : x.kind === "task" && x.done ? "finished" : "";
+      const symbol = x.flagged ? "⚑" : x.star ? "★" : x.done ? "✓" : icons[x.kind];
+      const tags = x.kind === "task" ? tagsOf(x).map((t) => "#" + t).join(" ") : "";
+      const source = x.accountName ? x.accountName + " · " + x.source : x.source;
+      return `<button class="row ${state} ${x === item ? "current" : ""}" style="--accent:${accent(x)}">
+        <i>${symbol}</i><div><strong>${esc(x.title)}</strong><small>${esc(source)} ${esc(tags)}</small></div>
+        ${rowWhen(x, rowDay)}
+      </button>`;
+    }).join("");
+  const list = $("#list");
+  list.innerHTML = overview
+    ? overview.map(({ kind, count, items }) =>
+        `<section class="overview-group" data-kind="${kind}" aria-labelledby="overview-${kind}">
+          <h3 id="overview-${kind}"${kind === "event" ? calendarTitleAttrs() : ""}><span class="overview-icon" style="color:${kind === "event" ? "var(--calendar-color)" : colors[kind]}" aria-hidden="true">${icons[kind]}</span>${kind === "mail" ? tr("郵件") : names[kind]}<small>${itemCount(count)}</small></h3>
+          ${renderRows(items)}
+        </section>`,
+      ).join("")
+    : renderRows(visible) || `<div class="pad">${tr("目前沒有項目")}</div>`;
+  if (rows.length > visible.length) {
     const more = document.createElement("button");
-    more.textContent = tr("顯示更多 · 尚有 ") + itemCount(rows.length - pageSize);
+    more.textContent = tr("顯示更多 · 尚有 ") + itemCount(rows.length - visible.length);
     more.onclick = () => {
       pageSize += 60;
       render();
     };
-    $("#list").append(more);
+    list.append(more);
   }
-  document.querySelectorAll(".row").forEach(
+  document.querySelectorAll("#list .row").forEach(
     (el, i) =>
       (el.onclick = () => {
-        selection = uid(rows[i]);
-        document.querySelector(".row.current")?.classList.remove("current");
+        selection = uid(visible[i]);
+        list.querySelector(".row.current")?.classList.remove("current");
         el.classList.add("current");
-        detail(rows[i], true);
+        detail(visible[i], true);
       }),
   );
   detail(item);
@@ -734,6 +802,40 @@ function refresh(force = false) {
   render();
 }
 const modal = $("#modal");
+function openCalendarColor(event) {
+  if (modal.open || !event.target?.closest?.("[data-calendar-color]")) return false;
+  event.preventDefault();
+  modal.innerHTML = `<form id="calendar-color-form">
+    <h2 id="calendar-color-title">${tr("行事曆顏色")}</h2>
+    <label for="calendar-color">${tr("選擇標題顏色")}</label>
+    <input id="calendar-color" type="color">
+    <div class="actions">
+      <button class="primary" type="submit">${tr("儲存")}</button>
+      <button id="reset-calendar-color" type="button">${tr("還原預設")}</button>
+      <button id="cancel-calendar-color" type="button">${tr("取消")}</button>
+    </div>
+  </form>`;
+  const input = $("#calendar-color");
+  const preview = () => {
+    $("#calendar-color-title").style.color = calendarColorOrDefault(input.value);
+  };
+  input.value = calendarColorOrDefault(localStorage.calendarColor);
+  input.oninput = preview;
+  preview();
+  $("#reset-calendar-color").onclick = () => {
+    input.value = defaultCalendarColor;
+    preview();
+  };
+  $("#cancel-calendar-color").onclick = () => modal.close();
+  $("#calendar-color-form").onsubmit = (submitEvent) => {
+    submitEvent.preventDefault();
+    localStorage.calendarColor = calendarColorOrDefault(input.value);
+    applyCalendarColor();
+    modal.close();
+  };
+  modal.showModal();
+  return true;
+}
 function settings(jump = false) {
   modal.innerHTML =
     `<h2>${tr("連接與設定")}</h2><label for="language">${tr("語言")}</label>
@@ -1123,7 +1225,10 @@ $("#refresh").onclick = () => {
   refresh(true);
   climate();
 };
+document.oncontextmenu = (event) => { openCalendarColor(event); };
 onkeydown = (e) => {
+  if ((e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) && openCalendarColor(e))
+    return;
   if (e.metaKey && !modal.open) {
     if (e.key === "k") $("#query").focus();
     if (e.key === "t" && !["INPUT", "TEXTAREA"].includes(e.target.tagName)) {
@@ -1142,11 +1247,24 @@ function tick() {
   $("time").textContent = clock(Date.now());
 }
 if (document.documentElement) document.documentElement.lang = uiLanguage;
+applyCalendarColor();
 $("#settings").textContent = "⚙　" + tr("連接與設定");
 $("#query").placeholder = tr("搜尋標題、寄件者或備註　　 ⌘ K");
 $("#sources").textContent = tr("顯示來源");
 $("#today").textContent = tr("今天");
 $("#refresh").title = tr("重新同步");
+const timeOrderControl = $("#time-order");
+timeOrderControl.setAttribute("aria-label", tr("時間排序"));
+timeOrderControl.title = tr("時間排序");
+$('#time-order option[value="asc"]').textContent = tr("最早在前");
+$('#time-order option[value="desc"]').textContent = tr("最新在前");
+timeOrderControl.onchange = () => {
+  localStorage["timeOrder." + mode] = timeOrderControl.value;
+  pageSize = 60;
+  selection = "";
+  render();
+  $("#list").parentElement?.scrollTo(0, 0);
+};
 initUpdates();
 initWheel();
 tick();
@@ -1179,7 +1297,7 @@ function drawMonth() {
       .filter((x) => x.kind !== "mail" && x.start)
       .sort((a, b) => a.start - b.start);
   root.innerHTML =
-    `<div class="bar"><button id="back">${tr("‹ 上月")}</button><strong>` +
+    `<div class="bar"><button id="back">${tr("‹ 上月")}</button><strong${calendarTitleAttrs()}>` +
     monthLabel(day) +
     `</strong><button id="forward">${tr("下月 ›")}</button></div><div class="monthgrid">` +
     weekdayLabels().map((x) => "<small>" + x + "</small>").join("") +

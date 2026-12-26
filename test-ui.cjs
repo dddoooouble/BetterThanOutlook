@@ -15,7 +15,9 @@ function elem() {
       return this.markup || "";
     },
     style: { setProperty() {} },
+    classList: { add() {}, remove() {} },
     setAttribute() {},
+    toggleAttribute() {},
     querySelectorAll() {
       return [];
     },
@@ -38,6 +40,7 @@ const env = {
   assert,
   localStorage: { language: process.argv[2] === "en" ? "en" : "zh-Hant" },
   document: {
+    documentElement: { style: { setProperty(name, value) { this[name] = value; } } },
     querySelector: get,
     querySelectorAll: () => [],
     createElement: elem,
@@ -70,6 +73,82 @@ vm.runInNewContext(
     `
 (async()=>{
 assert.equal(flat().length,6);
+const inOrder = (first, second) => {
+  const markup = $("#list").innerHTML;
+  const left = markup.indexOf(esc(first.title));
+  const right = markup.indexOf(esc(second.title));
+  assert(left >= 0 && right >= 0 && left < right);
+};
+const order = $("#time-order");
+const [earlyMail, lateMail] = data.mail;
+const groups = () => Array.from(
+  $("#list").innerHTML.matchAll(/class="overview-group" data-kind="([^"]+)"/g),
+  (match) => match[1],
+);
+assert.deepEqual(groups(), ["event", "task", "mail"]);
+assert($("#list").innerHTML.includes(tr("郵件")));
+assert($("#list").innerHTML.includes('id="overview-event" data-calendar-color'));
+assert($("nav").innerHTML.includes('data-k="event" class="" data-calendar-color'));
+assert.equal(document.documentElement.style["--calendar-color"], "#78e39b");
+let contextHandled = false;
+const colorContext = {
+  target: { closest: (selector) => selector === "[data-calendar-color]" ? {} : null },
+  preventDefault() { contextHandled = true; },
+};
+document.oncontextmenu({ target: { closest: () => null }, preventDefault() { assert.fail(); } });
+document.oncontextmenu(colorContext);
+assert(contextHandled);
+assert($("#modal").innerHTML.includes(tr("行事曆顏色")));
+assert.equal($("#calendar-color").value, "#78e39b");
+$("#calendar-color").value = "#ab56cd";
+$("#calendar-color").oninput();
+assert.equal($("#calendar-color-title").style.color, "#ab56cd");
+assert.equal(document.documentElement.style["--calendar-color"], "#78e39b");
+$("#calendar-color-form").onsubmit({ preventDefault() {} });
+assert.equal(localStorage.calendarColor, "#ab56cd");
+assert.equal(document.documentElement.style["--calendar-color"], "#ab56cd");
+document.oncontextmenu(colorContext);
+assert.equal($("#calendar-color").value, "#ab56cd");
+$("#reset-calendar-color").onclick();
+$("#calendar-color-form").onsubmit({ preventDefault() {} });
+assert.equal(document.documentElement.style["--calendar-color"], "#78e39b");
+inOrder(data.event[1], data.task[0]);
+inOrder(data.task[1], earlyMail);
+const fakeRows = Array.from({length: 6}, () => document.createElement("button"));
+document.querySelectorAll = (selector) => selector === "#list .row" ? fakeRows : [];
+render();
+fakeRows[4].onclick();
+assert.equal(selection, uid(earlyMail));
+document.querySelectorAll = () => [];
+$("#query").value = earlyMail.title;
+render();
+assert.deepEqual(groups(), ["event", "task", "mail"]);
+assert(!$("#list").innerHTML.includes(esc(data.event[0].title)));
+$("#query").value = "";
+render();
+assert.equal(order.value, "asc");
+inOrder(earlyMail, lateMail);
+order.value = "desc";
+order.onchange();
+inOrder(lateMail, earlyMail);
+inOrder(data.event[0], data.task[1]);
+assert.deepEqual(groups(), ["event", "task", "mail"]);
+assert.equal(localStorage["timeOrder.all"], "desc");
+mode = "mail";
+render();
+assert.deepEqual(groups(), []);
+assert.equal(order.value, "desc");
+inOrder(lateMail, earlyMail);
+order.value = "asc";
+order.onchange();
+inOrder(earlyMail, lateMail);
+assert.equal(localStorage["timeOrder.mail"], "asc");
+mode = "all";
+render();
+assert.equal(order.value, "desc");
+inOrder(lateMail, earlyMail);
+order.value = "asc";
+order.onchange();
 const e=data.event[0];hidden.add(e.sourceId);assert(!flat().includes(e));hidden.clear();
 day=new Date(2028,1,1);month=true;drawMonth();assert.equal($('.monthgrid').children.length,29);
 edit('event',e);$("#start").value=local(e.start);$("#end").value=local(e.end);assert.equal($('#target').value,e.sourceId);
@@ -88,6 +167,7 @@ edit('task',data.task[0]);$('#precision').value='none';$('#precision').onchange(
 await $('form').onsubmit({preventDefault(){}});
 assert.equal(data.task[0].start,0);
 mode='event';month=false;agenda="3";day=new Date(2026,11,31);render();
+assert(order.hidden);
 assert.equal($('#trio').children.length,3);
 assert.equal(key(shiftDate(day,1)),"2027-01-01");
 $('#rightDay').onclick();assert.equal(key(day),"2027-01-01");
@@ -124,14 +204,14 @@ await load("event",true);assert.equal(calls,2);choose(new Date(2027,0,1));assert
 const updateCalls = [];
 window.__TAURI__.core.invoke = async (cmd, params) => {
   updateCalls.push(cmd);
-  if (cmd === "check_update") return "0.10.0";
-  assert.equal(params.version, "0.10.0");
+  if (cmd === "check_update") return "0.11.0";
+  assert.equal(params.version, "0.11.0");
   throw new Error("Simulated download failure");
 };
 initUpdates();
 await checkForUpdate();
 assert.deepEqual(updateCalls, ["check_update"]);
-assert($("#updates").textContent.includes("0.10.0"));
+assert($("#updates").textContent.includes("0.11.0"));
 await $("#updates").onclick();
 assert.equal($("#installUpdate").hidden, false);
 assert.deepEqual(updateCalls, ["check_update", "check_update"]);
@@ -145,7 +225,7 @@ try {
 assert.deepEqual(updateCalls, ["check_update", "check_update", "install_update"]);
 assert.equal($("#closeUpdate").disabled, false);
 assert.equal($("#modal").oncancel, null);
-console.log('Time ranges, date cache, demo and update confirmation tests passed');
+console.log('Time sorting, time ranges, date cache, demo and update confirmation tests passed');
 })()`,
   env,
 );

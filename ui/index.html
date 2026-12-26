@@ -3,17 +3,19 @@
   <meta charset="utf-8" /><link rel="stylesheet" href="style.css" />
   <body>
     <aside>
-      <h2><b>◈</b> NEON <em>RELAY</em></h2>
-      <div id="accounts" hidden></div>
-      <button class="primary" id="add">＋　新增項目　　 ⌘ N</button
-      ><label>WORKSPACE</label>
-      <nav></nav>
-      <div id="folders" hidden></div>
-      <div id="calendar"></div>
-      <footer>
-        <button id="settings">⚙　連接與設定</button>
-        <button id="updates" hidden></button><small id="status"></small>
-      </footer>
+      <div class="sidebar-content">
+        <h2><b>◈</b> NEON <em>RELAY</em></h2>
+        <div id="accounts" hidden></div>
+        <button class="primary" id="add">＋　新增項目　　 ⌘ N</button
+        ><label>WORKSPACE</label>
+        <nav></nav>
+        <div id="folders" hidden></div>
+        <div id="calendar"></div>
+        <footer>
+          <button id="settings">⚙　連接與設定</button>
+          <button id="updates" hidden></button><small id="status"></small>
+        </footer>
+      </div>
     </aside>
     <main>
       <header>
@@ -40,8 +42,14 @@
       <div id="trio" hidden></div>
       <div id="panels">
         <article>
-          <div class="bar">
-            <strong id="view"></strong><small id="count"></small>
+          <div class="bar" id="list-bar">
+            <div class="list-summary">
+              <strong id="view"></strong><small id="count"></small>
+            </div>
+            <select id="time-order" hidden>
+              <option value="asc"></option>
+              <option value="desc"></option>
+            </select>
           </div>
           <div id="list"></div>
         </article>
