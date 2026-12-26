@@ -5,7 +5,6 @@
     <aside>
       <div class="sidebar-content">
         <h2><b>◈</b> NEON <em>RELAY</em></h2>
-        <div id="accounts" hidden></div>
         <button class="primary" id="add">＋　新增項目　　 ⌘ N</button
         ><label>WORKSPACE</label>
         <nav></nav>
@@ -39,6 +38,7 @@
       </section>
       <div id="month" hidden></div>
       <div id="tools" hidden></div>
+      <div id="mail-tools" hidden></div>
       <div id="trio" hidden></div>
       <div id="panels">
         <article>
@@ -46,10 +46,16 @@
             <div class="list-summary">
               <strong id="view"></strong><small id="count"></small>
             </div>
-            <select id="time-order" hidden>
-              <option value="asc"></option>
-              <option value="desc"></option>
-            </select>
+            <div class="list-controls">
+              <div id="overview-layout-switch" role="group" hidden>
+                <button type="button" data-overview-mode="compact" aria-pressed="true"></button>
+                <button type="button" data-overview-mode="detail" aria-pressed="false"></button>
+              </div>
+              <select id="time-order" hidden>
+                <option value="asc"></option>
+                <option value="desc"></option>
+              </select>
+            </div>
           </div>
           <div id="list"></div>
         </article>
@@ -59,6 +65,7 @@
     <dialog id="modal"></dialog>
     <div id="toast" hidden></div>
     <script src="i18n.js"></script>
+    <script src="appearance.js"></script>
     <script src="smart.js"></script>
     <script src="workspace.js"></script>
     <script src="accounts.js"></script>

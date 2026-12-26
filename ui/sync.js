@@ -150,7 +150,7 @@ async function fetchMailbox(force, more = false) {
     if (!targets.length)
       throw Error(
         mailAccounts.length
-          ? tr("請在左上角選擇郵件帳號")
+          ? tr("請在郵件工具列選擇帳號")
           : tr("Apple 郵件尚未加入帳號"),
       );
     mailProgress = tr("背景更新信箱…");

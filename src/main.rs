@@ -1,5 +1,6 @@
 mod cache;
 mod engine;
+mod icon;
 mod updates;
 use serde_json::Value;
 use std::{
@@ -309,6 +310,7 @@ fn main() {
             ping,
             engine::mail_view,
             cache::local_cache,
+            icon::workspace_icon_thumbnail,
             forecast,
             updates::check_update,
             updates::install_update

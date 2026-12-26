@@ -12,61 +12,71 @@ function selectedAccounts() {
         (scope === "google" ? a.google : scope.includes(a.id))),
   );
 }
-function accountPanel() {
-  const root = $("#accounts");
-  root.hidden = mode !== "mail" || month || !enabled.includes("mail");
-  if (root.hidden) return;
-  const selected = selectedAccounts().map((a) => a.id);
-  root.innerHTML = `<small>${tr("郵件帳號")}</small>`;
-  const option = (name, active, fn, disabled = false) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.title = name;
-    b.textContent = name;
-    b.className = active ? "active" : "";
-    b.setAttribute("aria-pressed", String(active));
-    b.disabled = disabled;
-    b.onclick = fn;
-    root.append(b);
-  };
-  option(
-    tr("所有帳號"),
-    selected.length > 0 &&
-      selected.length === mailAccounts.filter((a) => a.enabled).length,
-    () => switchAccounts("all"),
-  );
-  for (const a of mailAccounts) {
-    const label = a.address || a.name;
-    option(
-      label,
-      selected.includes(a.id),
-      () => switchAccounts([a.id]),
-      !a.enabled,
-    );
+function updateMailAccountLabel() {
+  const picked = selectedAccounts();
+  const total = mailAccounts.filter((account) => account.enabled).length;
+  const button = $("#choose-accounts");
+  const label = $("#mail-scope-label");
+  button.disabled = enabled.includes("mail") && !!loading.mail && total === 0;
+  label.hidden = picked.length === 0;
+  label.textContent = !picked.length ? "" : picked.length === total
+    ? tr("所有帳號")
+    : picked.length === 1
+      ? picked[0].address || picked[0].name
+      : picked.length + tr(" 個帳號");
+  button.title = picked.map((account) => account.address || account.name).join(", ");
+}
+function chooseMailAccounts() {
+  if (!enabled.includes("mail")) return settings();
+  if (modal.open) return;
+  const available = mailAccounts.filter((account) => account.enabled);
+  const selected = new Set(selectedAccounts().map((account) => account.id));
+  const accountRows = available.map((account) =>
+    `<label><input type="checkbox" value="${esc(account.id)}" ${selected.has(account.id) ? "checked" : ""}><span>${esc(account.address || account.name)}</span></label>`,
+  ).join("");
+  modal.innerHTML = `<form id="mail-account-form">
+    <h2>${tr("選擇帳號")}</h2>
+    ${available.length
+      ? `<label class="mail-account-all"><input id="all-mail-accounts" type="checkbox">${tr("全選")}</label><div class="mail-account-options">${accountRows}</div><small id="account-pick-status" role="status"></small>`
+      : `<p>${tr("Apple 郵件尚未加入帳號")}</p>`}
+    <div class="actions">
+      ${available.length ? `<button id="saveScope" type="submit" class="primary">${tr("套用")}</button>` : ""}
+      <button id="cancel-mail-accounts" type="button">${tr("取消")}</button>
+    </div>
+  </form>`;
+  $("#cancel-mail-accounts").onclick = () => modal.close();
+  if (available.length) {
+    const form = $("#mail-account-form");
+    const boxes = [...form.querySelectorAll(".mail-account-options input")];
+    const all = $("#all-mail-accounts");
+    const save = $("#saveScope");
+    const status = $("#account-pick-status");
+    const synchronize = () => {
+      const count = boxes.filter((box) => box.checked).length;
+      all.checked = count === boxes.length;
+      all.indeterminate = count > 0 && !all.checked;
+      save.disabled = count === 0;
+      status.textContent = save.disabled ? tr("請至少選擇一個帳號。") : "";
+    };
+    all.onchange = () => {
+      boxes.forEach((box) => { box.checked = all.checked; });
+      synchronize();
+    };
+    boxes.forEach((box) => { box.onchange = synchronize; });
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      const current = new Set(mailAccounts.filter((account) => account.enabled).map((account) => account.id));
+      const ids = boxes.filter((box) => box.checked && current.has(box.value)).map((box) => box.value);
+      if (!ids.length) {
+        if (!save.disabled) status.textContent = tr("郵件帳號已變更，請重新開啟選擇。");
+        return;
+      }
+      modal.close();
+      switchAccounts(ids.length === current.size ? "all" : ids);
+    };
+    synchronize();
   }
-  if (mailAccounts.filter((a) => a.enabled).length > 2)
-    option(tr("自訂多選…"), false, () => {
-      modal.innerHTML =
-        `<h2>${tr("同時顯示的帳號")}</h2>` +
-        mailAccounts
-          .filter((a) => a.enabled)
-          .map(
-            (a) =>
-              `<label><input type="checkbox" value="${esc(a.id)}" ${selected.includes(a.id) ? "checked" : ""}>　${esc(a.address || a.name)}</label>`,
-          )
-          .join("") +
-        `<div class="actions"><button id="saveScope" class="primary">${tr("套用")}</button><button id="cancel">${tr("取消")}</button></div>`;
-      $("#cancel").onclick = () => modal.close();
-      $("#saveScope").onclick = () => {
-        const ids = [...modal.querySelectorAll("input:checked")].map(
-          (c) => c.value,
-        );
-        if (!ids.length) return;
-        modal.close();
-        switchAccounts(ids);
-      };
-      modal.showModal();
-    });
+  modal.showModal();
 }
 function switchAccounts(next) {
   const started = performance.now();

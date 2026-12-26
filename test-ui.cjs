@@ -5,6 +5,7 @@ const fs = require("node:fs"),
 const elements = new Map();
 function elem() {
   return {
+    attributes: {},
     dataset: {},
     value: "",
     set innerHTML(v) {
@@ -16,7 +17,7 @@ function elem() {
     },
     style: { setProperty() {} },
     classList: { add() {}, remove() {} },
-    setAttribute() {},
+    setAttribute(name, value) { this.attributes[name] = value; },
     toggleAttribute() {},
     querySelectorAll() {
       return [];
@@ -57,6 +58,8 @@ const env = {
 vm.runInNewContext(
   fs.readFileSync("ui/i18n.js", "utf8") +
     "\n" +
+    fs.readFileSync("ui/appearance.js", "utf8") +
+    "\n" +
     fs.readFileSync("ui/time.js", "utf8") +
     "\n" +
     fs.readFileSync("ui/smart.js", "utf8") +
@@ -87,31 +90,56 @@ const groups = () => Array.from(
 );
 assert.deepEqual(groups(), ["event", "task", "mail"]);
 assert($("#list").innerHTML.includes(tr("郵件")));
-assert($("#list").innerHTML.includes('id="overview-event" data-calendar-color'));
-assert($("nav").innerHTML.includes('data-k="event" class="" data-calendar-color'));
-assert.equal(document.documentElement.style["--calendar-color"], "#78e39b");
+assert($("#list").innerHTML.includes('id="overview-event" data-appearance="event"'));
+for (const kind of ["all", "mail", "event", "task"])
+  assert($("nav").innerHTML.includes('data-appearance="' + kind + '"'));
+assert.equal(workspaceColor("event"), "#78e39b");
+assert.equal($("#panels").dataset.overviewLayout, "compact");
+assert(!$("#list").innerHTML.includes("overview-preview"));
+$('[data-overview-mode="detail"]').onclick();
+assert.equal($("#panels").dataset.overviewLayout, "detail");
+assert.equal(localStorage.overviewLayout, "detail");
+assert.equal($('[data-overview-mode="detail"]').attributes["aria-pressed"], "true");
+assert($("#list").innerHTML.includes(esc(overviewPreview(data.event[0]))));
+assert($("#list").innerHTML.includes("overview-preview"));
+$('[data-overview-mode="compact"]').onclick();
+assert.equal($("#panels").dataset.overviewLayout, "compact");
+assert(!$("#list").innerHTML.includes("overview-preview"));
 let contextHandled = false;
-const colorContext = {
-  target: { closest: (selector) => selector === "[data-calendar-color]" ? {} : null },
+const appearanceContext = (kind) => ({
+  target: { closest: (selector) => selector === "[data-appearance]" ? { dataset: {appearance: kind} } : null },
   preventDefault() { contextHandled = true; },
-};
+});
 document.oncontextmenu({ target: { closest: () => null }, preventDefault() { assert.fail(); } });
-document.oncontextmenu(colorContext);
+const emoji = document.createElement("button");
+emoji.dataset.emoji = "📅";
+$("#workspace-appearance-form").querySelectorAll = () => [emoji];
+document.oncontextmenu(appearanceContext("event"));
 assert(contextHandled);
-assert($("#modal").innerHTML.includes(tr("行事曆顏色")));
-assert.equal($("#calendar-color").value, "#78e39b");
-$("#calendar-color").value = "#ab56cd";
-$("#calendar-color").oninput();
-assert.equal($("#calendar-color-title").style.color, "#ab56cd");
-assert.equal(document.documentElement.style["--calendar-color"], "#78e39b");
-$("#calendar-color-form").onsubmit({ preventDefault() {} });
-assert.equal(localStorage.calendarColor, "#ab56cd");
-assert.equal(document.documentElement.style["--calendar-color"], "#ab56cd");
-document.oncontextmenu(colorContext);
-assert.equal($("#calendar-color").value, "#ab56cd");
-$("#reset-calendar-color").onclick();
-$("#calendar-color-form").onsubmit({ preventDefault() {} });
-assert.equal(document.documentElement.style["--calendar-color"], "#78e39b");
+assert($("#modal").innerHTML.includes(tr("自訂外觀")));
+assert.equal($("#appearance-color").value, "#78e39b");
+$("#appearance-color").value = "#ab56cd";
+$("#appearance-color").oninput();
+assert.equal($("#appearance-preview").style.color, "#ab56cd");
+assert.equal(workspaceColor("event"), "#78e39b");
+emoji.onclick();
+$("#workspace-appearance-form").onsubmit({ preventDefault() {} });
+assert.equal(JSON.parse(localStorage.workspaceAppearance).event.icon, "📅");
+assert.equal(workspaceColor("event"), "#ab56cd");
+assert.equal(workspaceColor("mail"), "#ba9aff");
+assert($("nav").innerHTML.includes("📅"));
+assert($("#list").innerHTML.includes("📅"));
+document.oncontextmenu(appearanceContext("mail"));
+$("#appearance-color").value = "#ffcc66";
+$("#workspace-appearance-form").onsubmit({ preventDefault() {} });
+assert.equal(workspaceColor("mail"), "#ffcc66");
+assert.equal(workspaceColor("event"), "#ab56cd");
+document.oncontextmenu(appearanceContext("event"));
+assert.equal($("#appearance-color").value, "#ab56cd");
+$("#reset-appearance").onclick();
+$("#workspace-appearance-form").onsubmit({ preventDefault() {} });
+assert.equal(workspaceColor("event"), "#78e39b");
+assert.equal(workspaceIcon("event"), "▦");
 inOrder(data.event[1], data.task[0]);
 inOrder(data.task[1], earlyMail);
 const fakeRows = Array.from({length: 6}, () => document.createElement("button"));
@@ -136,6 +164,8 @@ assert.deepEqual(groups(), ["event", "task", "mail"]);
 assert.equal(localStorage["timeOrder.all"], "desc");
 mode = "mail";
 render();
+assert($("#overview-layout-switch").hidden);
+assert.equal($("#panels").dataset.overviewLayout, undefined);
 assert.deepEqual(groups(), []);
 assert.equal(order.value, "desc");
 inOrder(lateMail, earlyMail);

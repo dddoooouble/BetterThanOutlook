@@ -143,7 +143,7 @@ nav span {
   display: inline-block;
   width: 32px;
   font-size: 18px;
-  color: var(--accent);
+  color: var(--workspace-accent);
 }
 .active,
 nav button.active,
@@ -151,17 +151,24 @@ nav button.active,
   background: #16343e;
   color: var(--cyan);
 }
-[data-calendar-color],
-nav button[data-calendar-color]:hover,
-nav button.active[data-calendar-color] {
-  color: var(--calendar-color);
+[data-appearance],
+nav button[data-appearance]:hover,
+nav button.active[data-appearance] {
+  color: var(--workspace-accent);
 }
-nav button.active[data-calendar-color] {
-  background: color-mix(in srgb, var(--calendar-color) 14%, #111625);
+nav button.active[data-appearance] {
+  background: color-mix(in srgb, var(--workspace-accent) 14%, #111625);
 }
-[data-calendar-color]:focus-visible {
-  outline: 2px solid var(--calendar-color);
+[data-appearance]:focus-visible {
+  outline: 2px solid var(--workspace-accent);
   outline-offset: 2px;
+}
+.workspace-icon-image {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  object-fit: contain;
+  vertical-align: -0.18em;
 }
 footer {
   margin-top: auto;
@@ -296,6 +303,27 @@ h1 {
   min-height: 0;
   flex: 1;
 }
+#panels[data-overview-layout="detail"] {
+  grid-template-columns: minmax(0, 1.8fr) minmax(230px, 1fr);
+}
+#panels[data-overview-layout="detail"] #detail .pad {
+  padding: 16px;
+}
+#panels[data-overview-layout="detail"] #detail h2 {
+  margin-top: 14px;
+  font-size: 19px;
+}
+#panels[data-overview-layout="detail"] #detail .meta,
+#panels[data-overview-layout="detail"] #detail p {
+  font-size: 13px;
+}
+#panels[data-overview-layout="detail"] #detail .actions {
+  gap: 6px;
+}
+#panels[data-overview-layout="detail"] #detail .actions button {
+  padding: 6px 8px;
+  font-size: 12px;
+}
 article {
   border-radius: 15px;
   overflow: auto;
@@ -314,10 +342,20 @@ article > .bar {
 #list {
   padding: 8px;
 }
+.overview-group {
+  padding: 4px 6px 5px;
+  border: 1px solid color-mix(in srgb, var(--group-accent) 30%, var(--line));
+  border-inline-start: 2px solid color-mix(in srgb, var(--group-accent) 62%, var(--line));
+  border-radius: 13px;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--group-accent) 9%, #151a2a),
+    #131827 78%
+  );
+  box-shadow: 0 4px 10px #04060d55;
+}
 .overview-group + .overview-group {
-  border-top: 1px solid var(--line);
-  margin-top: 4px;
-  padding-top: 4px;
+  margin-top: 8px;
 }
 .overview-group h3 {
   display: flex;
@@ -325,6 +363,7 @@ article > .bar {
   gap: 7px;
   margin: 0;
   padding: 6px 9px;
+  color: var(--group-accent);
   font-size: 18px;
   font-weight: 700;
   line-height: 1.2;
@@ -342,6 +381,21 @@ article > .bar {
 }
 .overview-group .row small {
   margin-top: 3px;
+}
+.overview-preview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin-top: 4px;
+  color: #bdc9e1;
+  font-size: 12px;
+  line-height: 1.4;
+}
+#panels[data-overview-layout="detail"] .overview-group .row strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .row {
   display: flex;
@@ -457,11 +511,62 @@ dialog label {
   font: 15px -apple-system;
   margin: 12px 0;
 }
-#calendar-color {
+.appearance-controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+#appearance-preview {
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: #191e30;
+  font-size: 25px;
+}
+#appearance-preview .workspace-icon-image {
+  width: 100%;
+  height: 100%;
+}
+#appearance-color {
+  display: block;
   width: 68px;
   height: 38px;
   padding: 4px;
   cursor: pointer;
+}
+.appearance-emojis {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.appearance-emojis legend {
+  padding: 0 5px;
+  color: var(--dim);
+  font-size: 13px;
+}
+.appearance-emojis button {
+  padding: 5px 0;
+  font-size: 20px;
+}
+.appearance-emojis button[aria-pressed="true"] {
+  border-color: var(--cyan);
+  background: #16343e;
+}
+#appearance-file {
+  font-size: 13px;
+}
+#appearance-status {
+  display: block;
+}
+#appearance-status:empty {
+  display: none;
 }
 dialog p {
   color: #b7c2de;
@@ -576,7 +681,8 @@ input[type="checkbox"] {
 [hidden] {
   display: none !important;
 }
-#tools {
+#tools,
+#mail-tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -587,7 +693,9 @@ input[type="checkbox"] {
   background: #101421;
 }
 #tools button,
-#tools select {
+#tools select,
+#mail-tools button,
+#mail-tools select {
   padding: 7px 10px;
   font-size: 13px;
   max-width: 185px;
@@ -601,6 +709,26 @@ input[type="checkbox"] {
   font-size: 12px;
   overflow-wrap: anywhere;
   line-height: 1.5;
+}
+#mail-tools #choose-accounts {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(290px, 100%);
+  white-space: nowrap;
+}
+#mail-scope-label {
+  color: var(--dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#mailNote {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+#mailNote:empty {
+  display: none;
 }
 #tools #flagged.active {
   color: #ffcf74;
@@ -632,7 +760,7 @@ input[type="checkbox"] {
   text-decoration: line-through;
 }
 @media (max-height: 760px) {
-  body:has(#tools:not([hidden])) #sky {
+  body:has(#tools:not([hidden]), #mail-tools:not([hidden])) #sky {
     height: 105px;
   }
   main {
@@ -706,7 +834,6 @@ input[type="checkbox"] {
 }
 #period {
   font: 13px monospace;
-  color: var(--calendar-color);
 }
 dialog:has(#composer) {
   width: min(670px, 90vw);
@@ -714,6 +841,40 @@ dialog:has(#composer) {
 #list-bar {
   min-height: 67px;
   padding: 12px 16px;
+}
+#panels[data-overview-layout] #list-bar {
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.list-controls,
+#overview-layout-switch {
+  display: flex;
+  align-items: center;
+}
+.list-controls {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-inline-start: auto;
+}
+#overview-layout-switch {
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #0d1220;
+}
+#overview-layout-switch button {
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dim);
+  font-size: 12px;
+}
+#overview-layout-switch button[aria-pressed="true"] {
+  background: #21394a;
+  color: #e6fcff;
 }
 .list-summary {
   display: flex;
@@ -735,7 +896,8 @@ dialog:has(#composer) {
   color-scheme: dark;
   font-size: 12px;
 }
-#time-order:focus-visible {
+#time-order:focus-visible,
+#overview-layout-switch button:focus-visible {
   outline: 2px solid var(--cyan);
   outline-offset: 2px;
 }
@@ -801,47 +963,36 @@ dialog:has(#composer) {
 .appointment b {
   color: var(--native);
 }
-#accounts {
-  margin-bottom: 12px;
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-  max-height: 172px;
+.mail-account-options {
+  max-height: min(40vh, 330px);
   overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+#mail-account-form label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 11px;
+  margin: 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+#mail-account-form label input {
   flex: none;
 }
-#accounts small {
-  margin: 0 0 5px 5px;
+.mail-account-options label + label {
+  border-top: 1px solid var(--line);
 }
-#accounts button {
-  font-size: 13px;
-  text-align: left;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  padding: 8px;
-  background: #151b2b;
+.mail-account-options label:hover {
+  background: #191e30;
 }
-#accounts button.active {
-  background: #16343e;
-  border-color: #2c706f;
-  color: var(--cyan);
+#account-pick-status {
+  display: block;
+  margin-top: 8px;
 }
-#accounts button.active:before {
-  content: "✓ ";
-  color: var(--cyan);
-}
-aside:has(#accounts:not([hidden])) h2 {
-  margin-bottom: 10px;
-}
-aside:has(#accounts:not([hidden])) label {
-  margin-top: 12px;
-}
-aside:has(#accounts:not([hidden])) nav button {
-  padding: 8px;
-}
-#accounts button:first-of-type {
-  font-weight: 700;
+#account-pick-status:empty {
+  display: none;
 }
 dialog:has(#picker) {
   width: min(600px, 94vw);

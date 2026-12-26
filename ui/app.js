@@ -15,17 +15,8 @@ const $ = (s) => document.querySelector(s),
   clock = (t) => new Date(t).toTimeString().slice(0, 5),
   local = (t) => key(t) + "T" + clock(t),
   kinds = ["all", "mail", "event", "task"],
-  names = { all: tr("每日總覽"), event: tr("行事曆"), task: tr("提醒事項"), mail: "Gmail" },
-  icons = { all: "◈", mail: "✉", event: "▦", task: "◎" },
-  colors = {
-    all: "#58f6ec",
-    mail: "#ba9aff",
-    event: "#5cf5ef",
-    task: "#ff9bb8",
-  };
+  names = { all: tr("每日總覽"), event: tr("行事曆"), task: tr("提醒事項"), mail: "Gmail" };
 const palette = new Map();
-const defaultCalendarColor = "#78e39b";
-const calendarColorHint = tr("按右鍵更改行事曆顏色");
 const defaultTimeOrder = { all: "asc", mail: "desc" };
 const overviewKinds = ["event", "task", "mail"];
 let sources = {},
@@ -94,43 +85,45 @@ async function flags() {
     render();
   }
 }
-function controls() {
-  const root = $("#tools");
-  if (mode === "event" && !month) return agendaControls();
-  root.hidden = month || !["task", "mail"].includes(mode);
-  if (root.hidden) return;
-  if (mode === "mail") {
-    root.hidden = false;
-    root.innerHTML =
-      `<select id="quickMail" aria-label="${tr("郵件篩選")}"><option value="all">${tr("全部郵件")}</option><option value="unread">${tr("未讀")}</option><option value="star">${tr("已加星號")}</option><optgroup label="${tr("本機推測分類")}"><option value="primary">${tr("主要")}</option><option value="transactions">${tr("交易")}</option><option value="updates">${tr("更新")}</option><option value="promotions">${tr("促銷")}</option></optgroup></select><button id="checkMail">${tr("↻ 同步信箱")}</button><small id="mailNote"></small>`;
-
-    if (hasOlderMail() && !loading.mail) {
-      const older = document.createElement("button");
-      older.textContent = tr("載入較早郵件 ↓");
-      older.onclick = () => fetchMailbox(false, true);
-      root.append(older);
-    }
+function initMailToolbar() {
+    $("#mail-tools").innerHTML =
+      `<select id="quickMail" aria-label="${tr("郵件篩選")}"><option value="all">${tr("全部郵件")}</option><option value="unread">${tr("未讀")}</option><option value="star">${tr("已加星號")}</option><optgroup label="${tr("本機推測分類")}"><option value="primary">${tr("主要")}</option><option value="transactions">${tr("交易")}</option><option value="updates">${tr("更新")}</option><option value="promotions">${tr("促銷")}</option></optgroup></select>
+      <button id="choose-accounts" type="button" aria-haspopup="dialog" aria-controls="modal">${tr("選擇帳號")} <span id="mail-scope-label" hidden></span><span aria-hidden="true">⌄</span></button>
+      <button id="checkMail">${tr("↻ 同步信箱")}</button><button id="olderMail" hidden>${tr("載入較早郵件 ↓")}</button><small id="mailNote"></small>`;
     $("#quickMail").title = tr("依已載入郵件的寄件者與主旨在本機分類");
-    $("#quickMail").value = quickMail;
     $("#quickMail").onchange = (e) => {
       quickMail = e.target.value;
       pageSize = 60;
       selection = "";
       render();
     };
-    const note = $("#mailNote");
-    note.textContent = !enabled.includes("mail")
-      ? tr("請先在「連接與設定」啟用 Gmail")
-      : loading.mail
-        ? mailProgress || tr("正在向 Apple 郵件讀取…")
-        : errors.mail || mailWarnings.join(" · ") || lastMail;
-    $("#checkMail").disabled = !!loading.mail;
+    $("#choose-accounts").onclick = chooseMailAccounts;
+    $("#olderMail").onclick = () => fetchMailbox(false, true);
     $("#checkMail").onclick = () => {
       if (!enabled.includes("mail")) return settings();
       load("mail", true);
     };
+}
+function controls() {
+  const root = $("#tools");
+  const showMail = mode === "mail" && !month;
+  $("#mail-tools").hidden = !showMail;
+  if (showMail) {
+    root.hidden = true;
+    updateMailAccountLabel();
+    $("#quickMail").value = quickMail;
+    $("#olderMail").hidden = !hasOlderMail() || !!loading.mail;
+    $("#checkMail").disabled = !!loading.mail;
+    $("#mailNote").textContent = !enabled.includes("mail")
+      ? tr("請先在「連接與設定」啟用 Gmail")
+      : loading.mail
+        ? mailProgress || tr("正在向 Apple 郵件讀取…")
+        : errors.mail || mailWarnings.join(" · ") || lastMail;
     return;
   }
+  if (mode === "event" && !month) return agendaControls();
+  root.hidden = month || mode !== "task";
+  if (root.hidden) return;
   const tags = [
     ...new Set((data.task || []).flatMap(tagsOf).concat(filter.tag || [])),
   ].sort();
@@ -274,22 +267,8 @@ function examples() {
 }
 function accent(x) {
   return x.kind === "event"
-    ? palette.get(x.sourceId) || colors.event
-    : colors[x.kind];
-}
-function calendarTitleAttrs(focusable = true) {
-  return ` data-calendar-color title="${esc(calendarColorHint)}"${focusable ? ' tabindex="0"' : ""}`;
-}
-function calendarColorOrDefault(value) {
-  return /^#[0-9a-f]{6}$/i.test(value || "")
-    ? value.toLowerCase()
-    : defaultCalendarColor;
-}
-function applyCalendarColor() {
-  document.documentElement?.style.setProperty(
-    "--calendar-color",
-    calendarColorOrDefault(localStorage.calendarColor),
-  );
+    ? palette.get(x.sourceId) || workspaceColor("event")
+    : workspaceColor(x.kind);
 }
 function registerCalendars(list) {
   palette.clear();
@@ -316,7 +295,7 @@ function calendar() {
       .join("");
   }
   $("#calendar").innerHTML =
-    `<div class="bar"><button id="prev">‹</button><strong${calendarTitleAttrs()}>${monthLabel(day)}</strong><button id="next">›</button></div><button id="miniToday">${tr("◎　回到今天")}</button><div class="grid">${weekdayLabels().map((x) => "<small>" + x + "</small>").join("")}${"<i></i>".repeat(new Date(y, m, 1).getDay())}${Array.from({ length: new Date(y, m + 1, 0).getDate() }, (_, i) => `<button class="${i + 1 === day.getDate() ? "active" : ""}">${i + 1}<span class="dots">${dots(i + 1)}</span></button>`).join("")}</div>`;
+    `<div class="bar"><button id="prev">‹</button><strong${appearanceAttrs("event")}>${monthLabel(day)}</strong><button id="next">›</button></div><button id="miniToday">${tr("◎　回到今天")}</button><div class="grid">${weekdayLabels().map((x) => "<small>" + x + "</small>").join("")}${"<i></i>".repeat(new Date(y, m, 1).getDay())}${Array.from({ length: new Date(y, m + 1, 0).getDate() }, (_, i) => `<button class="${i + 1 === day.getDate() ? "active" : ""}">${i + 1}<span class="dots">${dots(i + 1)}</span></button>`).join("")}</div>`;
   $("#miniToday").onclick = () => goDate(new Date());
   $("#prev").onclick = () => goDate(new Date(y, m - 1, 1));
   $("#next").onclick = () => goDate(new Date(y, m + 1, 1));
@@ -366,12 +345,16 @@ function rowWhen(item, dayKey) {
     ${caption ? "<small>" + caption + "</small>" : ""}
   </span>`;
 }
+function overviewPreview(item) {
+  const content = item.kind === "mail" && !demo() ? item.snippet : item.notes;
+  const text = (content || "").replace(/\s+/g, " ").trim();
+  return text.length > 160 ? text.slice(0, 159).trimEnd() + "…" : text;
+}
 function render(mailOnly = false) {
   if (month || mode !== "event" || agenda !== "3") {
     $("#trio").hidden = true;
     $("#trio").innerHTML = "";
   }
-  accountPanel();
   mailSidebar();
   if (mailOnly !== true) drawMonth();
   controls();
@@ -389,7 +372,7 @@ function render(mailOnly = false) {
   $("nav").innerHTML = kinds
     .map(
       (k) =>
-        `<button data-k="${k}" class="${mode === k ? "active" : ""}"${k === "event" ? calendarTitleAttrs(false) : ""}><span style="--accent:${k === "event" ? "var(--calendar-color)" : colors[k]}">${icons[k]}</span>${names[k]}${errors[k] ? "　!" : loading[k] ? "　…" : ""}</button>`,
+        `<button data-k="${k}" class="${mode === k ? "active" : ""}"${appearanceAttrs(k, false)}><span aria-hidden="true">${workspaceIcon(k)}</span>${names[k]}${errors[k] ? "　!" : loading[k] ? "　…" : ""}</button>`,
     )
     .join("");
   document.querySelectorAll("nav button").forEach(
@@ -412,6 +395,13 @@ function render(mailOnly = false) {
       }),
   );
   updateStatus();
+  const inOverview = !month && mode === "all";
+  const overviewLayout = localStorage.overviewLayout === "detail" ? "detail" : "compact";
+  if (inOverview) $("#panels").dataset.overviewLayout = overviewLayout;
+  else delete $("#panels").dataset.overviewLayout;
+  overviewLayoutSwitch.hidden = !inOverview;
+  overviewCompactButton.setAttribute("aria-pressed", String(overviewLayout === "compact"));
+  overviewDetailButton.setAttribute("aria-pressed", String(overviewLayout === "detail"));
   const timeOrder = !month && defaultTimeOrder[mode] ? timeOrderFor(mode) : null;
   timeOrderControl.hidden = !timeOrder;
   if (timeOrder) timeOrderControl.value = timeOrder;
@@ -467,10 +457,13 @@ function render(mailOnly = false) {
   );
   if (mode === "event" && agenda === "3") return drawThree(rows);
   const view = $("#view");
-  const isCalendarTitle = mode === "event" && !q;
-  view.toggleAttribute("data-calendar-color", isCalendarTitle);
-  view.tabIndex = isCalendarTitle ? 0 : -1;
-  view.title = isCalendarTitle ? calendarColorHint : "";
+  if (q) delete view.dataset.appearance;
+  else {
+    view.dataset.appearance = mode;
+    view.style.setProperty("--workspace-accent", workspaceColor(mode));
+  }
+  view.tabIndex = q ? -1 : 0;
+  view.title = q ? "" : workspaceAppearanceHint;
   view.textContent = q
     ? tr("搜尋結果")
     : mode === "event"
@@ -481,7 +474,7 @@ function render(mailOnly = false) {
         ? folders[folder] || folder.slice(7)
         : names[mode];
   $("#count").textContent = itemCount(rows.length);
-  const overview = mode === "all"
+  const overview = inOverview
     ? overviewKinds.map((kind) => {
         const group = rows.filter((row) => row.kind === kind);
         return {
@@ -497,22 +490,25 @@ function render(mailOnly = false) {
   const item = visible.find((x) => uid(x) === selection) || visible[0];
   selection = item ? uid(item) : "";
   const rowDay = overview && !q ? dayKey : "";
+  const showPreviews = inOverview && overviewLayout === "detail";
   const renderRows = (items) =>
     items.map((x) => {
       const state = urgent(x) ? "urgent" : x.kind === "task" && x.done ? "finished" : "";
-      const symbol = x.flagged ? "⚑" : x.star ? "★" : x.done ? "✓" : icons[x.kind];
+      const symbol = x.flagged ? "⚑" : x.star ? "★" : x.done ? "✓" : workspaceIcon(x.kind);
       const tags = x.kind === "task" ? tagsOf(x).map((t) => "#" + t).join(" ") : "";
       const source = x.accountName ? x.accountName + " · " + x.source : x.source;
+      const preview = showPreviews ? overviewPreview(x) : "";
       return `<button class="row ${state} ${x === item ? "current" : ""}" style="--accent:${accent(x)}">
-        <i>${symbol}</i><div><strong>${esc(x.title)}</strong><small>${esc(source)} ${esc(tags)}</small></div>
+        <i>${symbol}</i><div><strong>${esc(x.title)}</strong><small>${esc(source)} ${esc(tags)}</small>
+        ${showPreviews ? `<span class="overview-preview"${preview ? "" : " hidden"}>${esc(preview)}</span>` : ""}</div>
         ${rowWhen(x, rowDay)}
       </button>`;
     }).join("");
   const list = $("#list");
   list.innerHTML = overview
     ? overview.map(({ kind, count, items }) =>
-        `<section class="overview-group" data-kind="${kind}" aria-labelledby="overview-${kind}">
-          <h3 id="overview-${kind}"${kind === "event" ? calendarTitleAttrs() : ""}><span class="overview-icon" style="color:${kind === "event" ? "var(--calendar-color)" : colors[kind]}" aria-hidden="true">${icons[kind]}</span>${kind === "mail" ? tr("郵件") : names[kind]}<small>${itemCount(count)}</small></h3>
+        `<section class="overview-group" data-kind="${kind}" aria-labelledby="overview-${kind}" style="--group-accent:${workspaceColor(kind)}">
+          <h3 id="overview-${kind}"${appearanceAttrs(kind)}><span class="overview-icon" aria-hidden="true">${workspaceIcon(kind)}</span>${kind === "mail" ? tr("郵件") : names[kind]}<small>${itemCount(count)}</small></h3>
           ${renderRows(items)}
         </section>`,
       ).join("")
@@ -575,7 +571,7 @@ function detail(x, explicit = false) {
     return;
   }
   const mail = x.kind === "mail";
-  d.innerHTML = `<div class="tag" style="--accent:${accent(x)}">${icons[x.kind]}　${names[x.kind]}　/　${demo() ? tr("範例") : tr("詳細資訊")}</div><h2>${esc(x.title)}</h2><div class="meta">${esc(x.accountName ? x.accountName + " · " + x.source : x.source)}<br>${x.start ? key(x.start) + "　" + (x.all ? tr("全天") : x.dateOnly ? tr("僅日期") : clock(x.start)) : tr("未設定日期")}${x.kind === "event" && !x.all ? " – " + (key(x.end) !== key(x.start) ? key(x.end) + " " : "") + clock(x.end) : ""}</div><div class="actions"></div><p></p>`;
+  d.innerHTML = `<div class="tag" style="--accent:${accent(x)}">${workspaceIcon(x.kind)}　${names[x.kind]}　/　${demo() ? tr("範例") : tr("詳細資訊")}</div><h2>${esc(x.title)}</h2><div class="meta">${esc(x.accountName ? x.accountName + " · " + x.source : x.source)}<br>${x.start ? key(x.start) + "　" + (x.all ? tr("全天") : x.dateOnly ? tr("僅日期") : clock(x.start)) : tr("未設定日期")}${x.kind === "event" && !x.all ? " – " + (key(x.end) !== key(x.start) ? key(x.end) + " " : "") + clock(x.end) : ""}</div><div class="actions"></div><p></p>`;
   const act = (name, fn) => {
     let btn = document.createElement("button");
     btn.textContent = name;
@@ -622,6 +618,11 @@ function detail(x, explicit = false) {
               bodyId = x.id;
               bodyText = p.textContent = t;
               x.snippet = t.slice(0, 140);
+              const preview = $("#list .row.current .overview-preview");
+              if (preview) {
+                preview.textContent = overviewPreview(x);
+                preview.hidden = !preview.textContent;
+              }
               patchMail(x, { snippet: x.snippet });
             }
           })
@@ -802,40 +803,6 @@ function refresh(force = false) {
   render();
 }
 const modal = $("#modal");
-function openCalendarColor(event) {
-  if (modal.open || !event.target?.closest?.("[data-calendar-color]")) return false;
-  event.preventDefault();
-  modal.innerHTML = `<form id="calendar-color-form">
-    <h2 id="calendar-color-title">${tr("行事曆顏色")}</h2>
-    <label for="calendar-color">${tr("選擇標題顏色")}</label>
-    <input id="calendar-color" type="color">
-    <div class="actions">
-      <button class="primary" type="submit">${tr("儲存")}</button>
-      <button id="reset-calendar-color" type="button">${tr("還原預設")}</button>
-      <button id="cancel-calendar-color" type="button">${tr("取消")}</button>
-    </div>
-  </form>`;
-  const input = $("#calendar-color");
-  const preview = () => {
-    $("#calendar-color-title").style.color = calendarColorOrDefault(input.value);
-  };
-  input.value = calendarColorOrDefault(localStorage.calendarColor);
-  input.oninput = preview;
-  preview();
-  $("#reset-calendar-color").onclick = () => {
-    input.value = defaultCalendarColor;
-    preview();
-  };
-  $("#cancel-calendar-color").onclick = () => modal.close();
-  $("#calendar-color-form").onsubmit = (submitEvent) => {
-    submitEvent.preventDefault();
-    localStorage.calendarColor = calendarColorOrDefault(input.value);
-    applyCalendarColor();
-    modal.close();
-  };
-  modal.showModal();
-  return true;
-}
 function settings(jump = false) {
   modal.innerHTML =
     `<h2>${tr("連接與設定")}</h2><label for="language">${tr("語言")}</label>
@@ -898,7 +865,7 @@ function settings(jump = false) {
         dot = document.createElement("i");
       box.type = "checkbox";
       box.checked = !hidden.has(c.id);
-      dot.style.background = c.color || colors[k];
+      dot.style.background = c.color || workspaceColor(k);
       label.append(box, dot, c.name + (c.write ? "" : tr(" · 唯讀")));
       chooser.append(label);
       checks.push({ k, box, c });
@@ -1225,9 +1192,9 @@ $("#refresh").onclick = () => {
   refresh(true);
   climate();
 };
-document.oncontextmenu = (event) => { openCalendarColor(event); };
+document.oncontextmenu = (event) => { openWorkspaceAppearance(event); };
 onkeydown = (e) => {
-  if ((e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) && openCalendarColor(e))
+  if ((e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) && openWorkspaceAppearance(e))
     return;
   if (e.metaKey && !modal.open) {
     if (e.key === "k") $("#query").focus();
@@ -1247,12 +1214,23 @@ function tick() {
   $("time").textContent = clock(Date.now());
 }
 if (document.documentElement) document.documentElement.lang = uiLanguage;
-applyCalendarColor();
 $("#settings").textContent = "⚙　" + tr("連接與設定");
 $("#query").placeholder = tr("搜尋標題、寄件者或備註　　 ⌘ K");
 $("#sources").textContent = tr("顯示來源");
 $("#today").textContent = tr("今天");
 $("#refresh").title = tr("重新同步");
+const overviewLayoutSwitch = $("#overview-layout-switch");
+const overviewCompactButton = $('[data-overview-mode="compact"]');
+const overviewDetailButton = $('[data-overview-mode="detail"]');
+overviewLayoutSwitch.setAttribute("aria-label", tr("總覽版面"));
+overviewCompactButton.textContent = tr("精簡");
+overviewDetailButton.textContent = tr("詳細");
+for (const [button, layout] of [[overviewCompactButton, "compact"], [overviewDetailButton, "detail"]]) {
+  button.onclick = () => {
+    localStorage.overviewLayout = layout;
+    render();
+  };
+}
 const timeOrderControl = $("#time-order");
 timeOrderControl.setAttribute("aria-label", tr("時間排序"));
 timeOrderControl.title = tr("時間排序");
@@ -1265,6 +1243,7 @@ timeOrderControl.onchange = () => {
   render();
   $("#list").parentElement?.scrollTo(0, 0);
 };
+initMailToolbar();
 initUpdates();
 initWheel();
 tick();
@@ -1297,7 +1276,7 @@ function drawMonth() {
       .filter((x) => x.kind !== "mail" && x.start)
       .sort((a, b) => a.start - b.start);
   root.innerHTML =
-    `<div class="bar"><button id="back">${tr("‹ 上月")}</button><strong${calendarTitleAttrs()}>` +
+    `<div class="bar"><button id="back">${tr("‹ 上月")}</button><strong${appearanceAttrs("event")}>` +
     monthLabel(day) +
     `</strong><button id="forward">${tr("下月 ›")}</button></div><div class="monthgrid">` +
     weekdayLabels().map((x) => "<small>" + x + "</small>").join("") +
